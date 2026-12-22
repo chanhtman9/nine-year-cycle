@@ -5,7 +5,9 @@ A one-file web tool based on Michio Kushi's 1985 lecture
 For reflection and fun; it is a tradition, not proven science.
 
 ## Use it
-Open `nine-year-cycle.html` in any modern browser. Nothing to install.
+**Live:** https://chanhtman9.github.io/nine-year-cycle/ (PC or phone, no account needed)
+
+Or download the file: open `nine-year-cycle.html` in any modern browser. Nothing to install.
 On a phone, the most reliable way is to host the file on an https web address and open the link;
 some phones only preview HTML attachments and won't run them.
 
@@ -17,5 +19,6 @@ They do not sync between devices and are not inside the file when you share it.
 Change the version in three places: the page `<title>`, the header, and the list below.
 
 ## Changes
+- **1.0.2** (2026-12-22): Live web link, with a short address that opens the tool.
 - **1.0.1** (2026-12-22): Delete and replace now confirm inside the page, because web hosts can block pop-ups. Follows the host's light/dark setting.
 - **1.0.0** (2026-12-22): First version. Number lookup, year and month chart, caution directions, nine-year view, saved people.
