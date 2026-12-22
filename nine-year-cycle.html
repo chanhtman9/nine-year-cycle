@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Security: this page may not contact any server. No network, no outside scripts, no form posting. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Nine-Year Cycle v1.0.1</title>
+<meta name="claude:search" content="A Nine Star Ki calculator. Enter a birthday to get a number from 1 to 9 with its traits, then step through years and months on a colorful nine-square chart that doubles as a compass. Shows caution directions, a nine-year overview, and people saved in the browser.">
+<style>
+:root{
+  color-scheme:light dark;
+  --sky:#dfe9f1; --board:#c9d8e5; --ink:#18294d; --soft:#465777; --line:#9fb3c8; --paper:#f3f8fb;
+  --action:#23408e; --on-action:#fff; --caution:#8a3d00; --stripe:#efc27c;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --sky:#14213d; --board:#22345a; --ink:#eaf1f8; --soft:#b3c3d9; --line:#4b6189; --paper:#1b2b4c;
+  --action:#a9c4ff; --on-action:#14213d; --caution:#ffc985; --stripe:#6b4a22;
+}}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark;
+  --sky:#14213d; --board:#22345a; --ink:#eaf1f8; --soft:#b3c3d9; --line:#4b6189; --paper:#1b2b4c;
+  --action:#a9c4ff; --on-action:#14213d; --caution:#ffc985; --stripe:#6b4a22;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--sky);color:var(--ink);font:1.0625rem/1.5 Optima,Candara,"Gill Sans Nova","Trebuchet MS",sans-serif;font-variant-numeric:lining-nums}
+.wrap{max-width:70rem;margin:0 auto;padding:1.25rem 1rem 3rem}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem .75rem}
+h1{font-size:clamp(1.7rem,5vw,2.5rem);line-height:1.1;margin:0;font-weight:600}
+h2{font-size:1.4rem;line-height:1.2;margin:0 0 .5rem;font-weight:600}
+h3{font-size:1.0625rem;margin:1rem 0 .15rem}
+p{margin:0 0 .75rem;max-width:62ch}
+ul{margin:0;padding-left:1.2rem}
+.soft{color:var(--soft)}
+.small{font-size:.9375rem}
+a{color:var(--action)}
+button,input{font:inherit;color:inherit;min-height:2.75rem;border-radius:.4rem;border:1px solid var(--line);background:var(--paper);padding:.4rem .8rem}
+button{cursor:pointer}
+button:hover{border-color:var(--ink)}
+button.main{background:var(--action);color:var(--on-action);border-color:var(--action)}
+button[aria-pressed=true]{background:var(--ink);color:var(--sky);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--action);outline-offset:2px}
+form{display:flex;flex-wrap:wrap;gap:.6rem;align-items:end;margin:1rem 0 .4rem}
+label{display:grid;gap:.15rem}
+input{width:12rem;max-width:100%}
+#msg{min-height:1.5rem;margin:0 0 .75rem}
+#msg.bad{color:var(--caution);font-weight:600}
+.cols{display:grid;gap:2rem}
+@media(min-width:54rem){.cols{grid-template-columns:minmax(0,31rem) minmax(0,1fr);gap:3rem}}
+
+@media(max-width:30rem){
+  form{display:grid;grid-template-columns:1fr 1fr}
+  input{width:100%;min-width:0;padding-inline:.5rem}
+  form button{padding-inline:.3rem}
+  .controls{gap:.35rem}
+  .controls button{padding-inline:.6rem}
+}
+
+/* the moving board */
+.controls{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.6rem}
+.controls .grow{flex:1}
+.period{font-size:1.25rem;font-weight:600;margin:0}
+#board{position:relative;width:100%;aspect-ratio:1;background:var(--board);border-radius:.5rem;margin:.6rem 0;overflow:hidden}
+.place{position:absolute;width:33.333%;height:33.333%;border:1px solid var(--line);padding:.2rem .45rem;font-size:.875rem;line-height:1.35}
+.place.caution{color:var(--ink);font-weight:700;background:repeating-linear-gradient(45deg,var(--stripe) 0 7px,transparent 7px 14px)}
+.place span{background:var(--board);padding:0 .25rem;border-radius:.2rem}
+.tile{position:absolute;left:0;top:0;width:33.333%;height:33.333%;padding:1.85rem .5rem .5rem;transition:transform .7s cubic-bezier(.3,.7,.2,1)}
+.tile>div{height:100%;border-radius:.35rem;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;text-align:center;padding:.15rem;overflow:hidden}
+.tile b{font-size:clamp(1.7rem,7.5vw,3rem);font-weight:600;line-height:1}
+.tile small{font-size:clamp(.72rem,2.7vw,.9rem)}
+.tile .who{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.tile.me>div{box-shadow:0 0 0 3px var(--board),0 0 0 7px var(--ink)}
+.n1{background:#1e5fa8}.n2{background:#4a3b32}.n3{background:#397a2b}.n4{background:#1d5a46}.n5{background:#e3b23c;color:#2a1f00!important}
+.n6{background:#536596}.n7{background:#ab3c65}.n8{background:#65616f}.n9{background:#c0341b}
+
+.you{display:flex;gap:1rem;align-items:center;margin-bottom:.75rem}
+.badge{flex:none;width:4.5rem;height:4.5rem;border-radius:.5rem;color:#fff;display:grid;place-items:center;font-size:2.8rem;line-height:1}
+.you h2{margin:0}
+.now{border-top:2px solid var(--ink);margin-top:1.25rem;padding-top:1rem}
+section{margin-top:2.25rem}
+.years{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}
+@media(min-width:54rem){.years{grid-template-columns:repeat(9,1fr)}}
+.years button{display:grid;gap:.1rem;text-align:left;padding:.55rem .6rem;align-content:start;line-height:1.25}
+.years strong{font-size:1.1rem}
+.years small{font-size:.875rem}
+.people{list-style:none;padding:0;display:grid;gap:.5rem;max-width:40rem}
+.people li{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.people .open{flex:1;min-width:11rem;text-align:left;overflow-wrap:anywhere}
+.note{border-left:4px solid var(--stripe);padding-left:.8rem}
+details{margin-top:.5rem}
+summary{cursor:pointer;padding:.5rem 0;font-weight:600}
+@media(prefers-reduced-motion:reduce){.tile{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>Nine-Year Cycle</h1><span class="soft">v1.0.1</span></header>
+<p class="soft">Find your number and see where it sits this year. A traditional belief system, for reflection and fun.</p>
+
+<form id="form" autocomplete="off" novalidate>
+  <label>Name (optional)<input id="name" maxlength="20"></label>
+  <label>Birthday<input id="birth" type="date" min="1900-01-01" required></label>
+  <button class="main" type="submit">Show my number</button>
+  <button type="button" id="save" hidden>Save on this device</button>
+</form>
+<p id="msg" role="status"></p>
+
+<main>
+<div class="cols">
+  <div>
+    <div class="controls">
+      <button id="vYear" aria-pressed="true">Year</button>
+      <button id="vMonth" aria-pressed="false">Month</button>
+      <span class="grow"></span>
+      <button id="prev" aria-label="Previous">Back</button>
+      <button id="today">Today</button>
+      <button id="next" aria-label="Next">Next</button>
+    </div>
+    <p class="period" id="period" aria-live="polite"></p>
+    <p class="soft small" id="range"></p>
+    <div id="board" role="group" aria-label="Nine-square chart, north at the top"></div>
+    <p class="soft small" id="boardNote"></p>
+  </div>
+  <div id="reading"></div>
+</div>
+
+<section>
+  <h2 id="yearsTitle">Nine years at a glance</h2>
+  <p class="soft" id="yearsNote"></p>
+  <div class="years" id="years"></div>
+</section>
+
+<section id="peopleSec">
+  <h2>People</h2>
+  <p class="soft" id="peopleNote"></p>
+  <ul class="people" id="people"></ul>
+  <p><button id="wipe" hidden>Delete everyone</button></p>
+</section>
+
+<section>
+  <h2>About this tool</h2>
+  <p class="note">Nine Star Ki is a tradition, not proven science. Don't base a move, medical, or money decision on it.</p>
+  <details><summary>Where this comes from</summary>
+    <p>It follows Michio Kushi's 1985 lecture, <a href="https://www.youtube.com/watch?v=IsQVRPmZCaM" target="_blank" rel="noopener">The Nine Year Atmospheric Cycle</a>. The summaries are paraphrased from an auto-generated transcript, so small details may differ from what was said.</p>
+    <p>The lecture's rule is that your number takes on the character of the square it lands in. It works through only a few squares, so most of the year and month readings here apply that rule to the other squares.</p>
+    <p>Left out on purpose: its predictions about illness, death, and suicide, and its daily charts.</p>
+  </details>
+  <details><summary>How dates are worked out</summary>
+    <p>The year starts February 4, so January 1 to February 3 birthdays count as the previous year. The real changeover can shift by a day, so check carefully if you were born February 3 to 5.</p>
+    <p>Month start dates are approximate and can be off by a day or so. The lecture doesn't give them; they follow the usual solar calendar.</p>
+  </details>
+  <details><summary>Your privacy</summary>
+    <p>This page has no tracking and sends the birthdays you enter nowhere. A birthday is kept only if you press “Save on this device”, and it stays in this browser until you delete it or the browser clears its data. Anyone who uses this browser can see saved people. Sharing this page does not share them.</p>
+  </details>
+</section>
+</main>
+</div>
+
+<script>
+"use strict";
+/* ---------- The math (tested against the lecture's examples) ---------- */
+const wrap9 = n => ((n - 1) % 9 + 9) % 9 + 1;
+const yearCenter = y => wrap9(11 - y);              // 1919 = 9, 1985 = 6, 1986 = 5
+const nineCenter = y => wrap9(9 - Math.floor((y - 1955) / 9));   // 1982-1990 = 6
+const eraCenter  = y => wrap9(9 - Math.floor((y - 1955) / 81));  // 1955-2035 = 9
+const FEB = [5, 8, 2];                              // February center, by year center % 3
+const monthCenter = (ky, i) => wrap9(FEB[yearCenter(ky) % 3] - i);  // i: 0 = Feb ... 11 = Jan
+const START = [0, 5, 4, 6, 5, 6, 6, 7, 8, 8, 8, 7, 7];   // approx. first day, by calendar month
+const squareOf = (n, center) => wrap9(5 + n - center);   // which square number n sits in
+const opposite = sq => 10 - sq;
+function cyclePos(y, m, d) {                        // calendar date -> cycle year + month index
+  let i = (m + 10) % 12, ky = m === 1 ? y - 1 : y;
+  if (d < START[m]) { i = (i + 11) % 12; if (m === 2) ky = y - 1; }
+  return { ky, i };
+}
+const birthNumber = (y, m, d) => yearCenter(cyclePos(y, m, d).ky);
+function cautions(n, center) {                      // squares to avoid, year chart only
+  const out = new Set();
+  for (const k of n ? [5, n] : [5]) {
+    const s = squareOf(k, center);
+    if (s !== 5) { out.add(s); out.add(opposite(s)); }
+  }
+  return out;
+}
+
+/* ---------- Content, paraphrased from the lecture ---------- */
+const SIGN = {
+ 1:{name:"Water",t:471,about:"Quiet and adaptable outside, strong inside. Builds up slowly, like drops becoming a river.",good:["Starting things","Seeing both sides of a matter","Gathering information and keeping confidences"],watch:["Hiding feelings until they burst out","Going along instead of deciding"]},
+ 2:{name:"Dark soil",t:1220,about:"Serious, sincere, and nurturing. Helps other people and projects grow.",good:["Hard, steady work","Teaching and caring for others","Skilled professional work"],watch:["Putting things off","Struggling with sudden change","Fretting over small tasks"]},
+ 3:{name:"Young tree",t:1814,about:"Lively, bright, and direct, with the energy of spring and thunder.",good:["Launching new ideas","Learning fast and speaking well","Honesty and optimism"],watch:["Acting before planning","A short temper","Skipping steps to reach the goal"]},
+ 4:{name:"Grown tree",t:2491,about:"Moves like wind: sometimes gentle, sometimes strong. Trusted, orderly, and good with people.",good:["Organizing and preparing","Trading ideas and building trust","A strong sense of justice"],watch:["Changing decisions","Hidden self-doubt","Betting on one big win"]},
+ 5:{name:"Center soil",t:3027,about:"The center of the chart. Powerful and practical, with big highs and lows.",good:["Taking full responsibility","Determination and curiosity","Supporting people who rely on them"],watch:["Stubbornness","Being misread as selfish","Making rivals in a group"]},
+ 6:{name:"Heaven",t:3781,about:"Constant motion and natural leadership. Serious, practical, and proud.",good:["Leading and finishing work","Strong will","Looking after junior people"],watch:["Bending too little","Resisting people above them","Dropping things when the purpose is gone"]},
+ 7:{name:"Harvest",t:4510,about:"Joy, rest, and good company after hard work. Sociable, with refined taste.",good:["Conversation and hosting","Trade and money sense","Staying careful about the future"],watch:["Overspending on luxury","Ideals that aren't practical","Jealousy"]},
+ 8:{name:"Mountain",t:5095,about:"Saving, building up, and linking old to new. Success tends to grow later in life.",good:["Excellent memory and careful thought","Loyal friendship","Getting up again after failure"],watch:["Gambling and risky investing","Self-interest that loses support","Impatience with repetitive work"]},
+ 9:{name:"Fire",t:5801,about:"Radiant, passionate, and quick. Brings energy into a room.",good:["Fresh ideas","Cheering people on","Learning and teaching"],watch:["Jumping to conclusions","Reading too much into small slights","Moving on too soon"]}
+};
+const SQUARE = {   // direction and what the square suggests for a number passing through it
+ 1:{dir:"North",col:1,row:0,title:"Rest and adapt",text:"A quieter, water-like time. Stay flexible, recharge, and prepare rather than pushing to be noticed."},
+ 2:{dir:"Southwest",col:0,row:2,title:"Steady groundwork",text:"Patient, useful work suits this time. Look after people and projects that are still growing."},
+ 3:{dir:"East",col:2,row:1,title:"Sunrise and new starts",text:"Energy is rising and you're easier to notice. Begin something, but plan the steps first."},
+ 4:{dir:"Southeast",col:2,row:2,title:"Growth and connections",text:"Good for organizing, exchanging ideas, and accepting help. Settle on a decision and keep it."},
+ 5:{dir:"Center",col:1,row:1,title:"Everything amplified",text:"You're in the center, so your own traits come through strongly, good and bad. Act with care."},
+ 6:{dir:"Northwest",col:0,row:0,title:"Lead and keep moving",text:"Suits responsibility and practical action. Leave room for other people's ways of working."},
+ 7:{dir:"West",col:0,row:1,title:"Harvest and enjoy",text:"A sunset time to enjoy results, see friends, and rest. Keep an eye on spending."},
+ 8:{dir:"Northeast",col:2,row:0,title:"Save and change course",text:"Good for building reserves and joining old to new. Think through changes before making them."},
+ 9:{dir:"South",col:1,row:2,title:"Bright and visible",text:"You stand out, and success and cheer come more easily. It can also feel a little unsettled."}
+};
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+/* ---------- Page ---------- */
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const KEY = "nineYearCycle.people.v1", MINY = 1900, MAXY = 2100;
+const now = new Date();
+const TODAY = cyclePos(now.getFullYear(), now.getMonth() + 1, now.getDate());
+let view = "year", ky = TODAY.ky, mi = TODAY.i, me = null, people = load();
+
+function parseBirth(s) {
+  const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s || ""); if (!m) return null;
+  const [y, mo, d] = m.slice(1).map(Number), dt = new Date(y, mo - 1, d);
+  if (y < 1900 || dt.getMonth() !== mo - 1 || dt.getDate() !== d || dt > new Date()) return null;
+  return { y, m: mo, d, n: birthNumber(y, mo, d) };
+}
+function load() {
+  try {
+    const a = JSON.parse(localStorage.getItem(KEY) || "[]");
+    return Array.isArray(a) ? a.filter(p => p && typeof p.name === "string" && parseBirth(p.birth)).slice(0, 50) : [];
+  } catch { return []; }
+}
+function store() {
+  try { if (people.length) localStorage.setItem(KEY, JSON.stringify(people)); else localStorage.removeItem(KEY); return true; }
+  catch { return false; }
+}
+function say(text, bad) { $("msg").textContent = text; $("msg").className = bad ? "bad" : ""; }
+// In-page confirmation: first press asks, second press (within 6 seconds) does it. Pop-ups are blocked on some hosts.
+function confirmed(btn, question, key) {
+  const a = btn.armed;
+  if (a && a.key === key && Date.now() - a.at < 350) return false;   // ignore an accidental double-click
+  if (a) { clearTimeout(a.timer); btn.textContent = a.label; btn.armed = null; if (a.key === key) return true; }
+  const label = btn.textContent;
+  btn.armed = { key, label, at: Date.now(), timer: setTimeout(() => { btn.textContent = label; btn.armed = null; }, 6000) };
+  btn.textContent = question; return false;
+}
+const center = () => view === "year" ? yearCenter(ky) : monthCenter(ky, mi);
+const monthName = (y, i) => { const m = (i + 1) % 12; return { m: m + 1, y: m === 0 ? y + 1 : y, text: MONTHS[m] + " " + (m === 0 ? y + 1 : y) }; };
+
+// Build the board once; tiles then glide between squares
+const places = {}, tiles = {};
+for (let s = 1; s <= 9; s++) {
+  const p = places[s] = el("div", "place"); p.append(el("span", "", SQUARE[s].dir));
+  p.style.left = SQUARE[s].col * 100 / 3 + "%"; p.style.top = SQUARE[s].row * 100 / 3 + "%";
+  $("board").append(p);
+}
+for (let n = 1; n <= 9; n++) {
+  const t = tiles[n] = el("div", "tile"), face = el("div", "n" + n);
+  face.append(el("b", "", n), el("small", "", SIGN[n].name), el("small", "who"));
+  t.append(face); $("board").append(t);
+}
+
+function drawBoard() {
+  const c = center(), avoid = view === "year" ? cautions(me && me.n, c) : new Set();
+  for (let s = 1; s <= 9; s++) {
+    places[s].classList.toggle("caution", avoid.has(s));
+    places[s].title = avoid.has(s) ? SQUARE[s].dir + ": caution direction" : "";
+  }
+  for (let n = 1; n <= 9; n++) {
+    const q = SQUARE[squareOf(n, c)];
+    tiles[n].style.transform = `translate(${q.col * 100}%,${q.row * 100}%)`;
+    tiles[n].classList.toggle("me", !!me && me.n === n);
+    const names = people.filter(p => parseBirth(p.birth).n === n).map(p => p.name);
+    if (me && me.n === n && !names.includes(me.name)) names.unshift(me.name || "You");
+    tiles[n].querySelector(".who").textContent = names.length > 2 ? names[0] + " +" + (names.length - 1) : names.join(", ");
+  }
+  if (view === "year") {
+    $("period").textContent = ky + (ky === TODAY.ky ? ", this year" : "");
+    $("range").textContent = `February 4, ${ky} to February 3, ${ky + 1}. Number ${c} is in the center.`;
+    $("boardNote").textContent = "North is at the top, like a map. Striped squares are this year's caution directions" + (me ? "." : ". Add a birthday to include your own.");
+  } else {
+    const a = monthName(ky, mi), b = mi === 11 ? { m: 2, y: ky + 1 } : monthName(ky, mi + 1);
+    $("period").textContent = a.text + (ky === TODAY.ky && mi === TODAY.i ? ", this month" : "");
+    $("range").textContent = `Starts about ${MONTHS[a.m - 1]} ${START[a.m]}, ends about ${MONTHS[b.m - 1]} ${START[b.m] - 1}. Number ${c} is in the center.`;
+    $("boardNote").textContent = "North is at the top, like a map. Caution directions are shown on the year chart.";
+  }
+  $("prev").disabled = ky <= MINY && (view === "year" || mi === 0);
+  $("next").disabled = ky >= MAXY && (view === "year" || mi === 11);
+  $("vYear").setAttribute("aria-pressed", view === "year"); $("vMonth").setAttribute("aria-pressed", view === "month");
+}
+
+function list(items) { const u = el("ul"); items.forEach(i => u.append(el("li", "", i))); return u; }
+function drawReading() {
+  const r = $("reading"); r.replaceChildren();
+  const era = el("div", "now");
+  era.append(el("h2", "", "The longer cycles"), el("p", "", `Around ${ky}, the nine-year period is number ${nineCenter(ky)} (${SIGN[nineCenter(ky)].name.toLowerCase()}), inside an 81-year era of number ${eraCenter(ky)} (${SIGN[eraCenter(ky)].name.toLowerCase()}). They set the background mood for everyone.`));
+  if (!me) {
+    r.append(el("h2", "", "Start with a birthday"), el("p", "", "Enter one above to see that person's number, traits, and place on the chart. Use Back and Next to watch all nine numbers move."), era);
+    return;
+  }
+  const s = SIGN[me.n], sq = squareOf(me.n, center()), q = SQUARE[sq], who = me.name || "You";
+  const top = el("div", "you"), badge = el("div", "badge n" + me.n, me.n), t = el("div");
+  t.append(el("h2", "", me.name ? `${me.name} is number ${me.n}` : `You are number ${me.n}`), el("div", "soft", s.name));
+  top.append(badge, t);
+  const a = el("a", "", "Hear this part of the lecture"); a.href = `https://www.youtube.com/watch?v=IsQVRPmZCaM&t=${s.t}s`; a.target = "_blank"; a.rel = "noopener";
+  const link = el("p"); link.style.marginTop = ".9rem"; link.append(a);
+  r.append(top, el("p", "", s.about));
+  if (me.m === 1 || (me.m === 2 && me.d < 4)) r.append(el("p", "soft small", `Born before February 4, so this counts as ${me.y - 1}.`));
+  if (me.m === 2 && me.d >= 3 && me.d <= 5) r.append(el("p", "soft small", "This birthday is right at the yearly changeover, so the neighboring number may fit instead."));
+  r.append(el("h3", "", "Strengths"), list(s.good), el("h3", "", "Watch for"), list(s.watch), link);
+
+  const box = el("div", "now");
+  box.append(el("h2", "", `${view === "year" ? ky : monthName(ky, mi).text}: ${q.title.toLowerCase()}`),
+    el("p", "", (sq === 5 ? `${who === "You" ? "Your number" : who + "'s number"} is in the center. ` : `${who === "You" ? "Your number" : who + "'s number"} is in the ${q.dir.toLowerCase()} square. `) + q.text));
+  if (view === "year") {
+    const dirs = [...cautions(me.n, center())].map(x => SQUARE[x].dir.toLowerCase());
+    box.append(el("h3", "", "Caution directions"),
+      el("p", "", dirs.length ? `The lecture advises against moving home or taking long trips toward the ${new Intl.ListFormat("en").format(dirs)} this year. Short visits are fine.` : "None this year: number 5 is in the center, and so are you."));
+  }
+  r.append(box, era);
+}
+
+function drawYears() {
+  $("yearsNote").textContent = me ? "Pick a year to see it on the chart." : "Add a birthday to see what each year suggests. Pick a year to see it on the chart.";
+  $("years").replaceChildren(...Array.from({ length: 9 }, (_, k) => {
+    const y = TODAY.ky + k, b = el("button"); b.type = "button";
+    b.setAttribute("aria-pressed", view === "year" && y === ky);
+    b.append(el("strong", "", y), el("small", "", me ? SQUARE[squareOf(me.n, yearCenter(y))].title : `Number ${yearCenter(y)} in the center`));
+    b.onclick = () => { ky = y; view = "year"; draw(); $("board").scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); };
+    return b;
+  }));
+}
+function drawPeople() {
+  $("peopleNote").textContent = people.length ? "Saved only in this browser. Pick a name to see their chart." : "No one saved yet. Show a birthday above, then press “Save on this device”.";
+  $("wipe").hidden = !people.length;
+  $("people").replaceChildren(...people.map((p, i) => {
+    const li = el("li"), n = parseBirth(p.birth).n, open = el("button", "open", `${p.name}: number ${n}, ${SIGN[n].name.toLowerCase()}`), del = el("button", "", "Delete");
+    del.setAttribute("aria-label", "Delete " + p.name);
+    open.onclick = () => { $("name").value = p.name; $("birth").value = p.birth; show(); $("form").scrollIntoView(); };
+    del.onclick = () => {
+      if (!confirmed(del, "Yes, delete", p.name)) return;
+      people.splice(i, 1); const ok = store(); draw();
+      say(ok ? `${p.name} deleted.` : "This browser blocked the change. Clear this page's site data in browser settings.", !ok);
+    };
+    li.append(open, del); return li;
+  }));
+}
+function draw() { drawBoard(); drawReading(); drawYears(); drawPeople(); }
+
+function show() {
+  const b = parseBirth($("birth").value);
+  if (!b) { say("Enter a full birthday from 1900 up to today.", true); $("birth").focus(); return; }
+  me = { ...b, name: $("name").value.trim() }; $("save").hidden = false; say(""); draw();
+}
+$("form").onsubmit = e => { e.preventDefault(); show(); };
+$("save").onclick = () => {
+  const name = $("name").value.trim(), birth = $("birth").value;
+  if (!parseBirth(birth)) return show();
+  if (!name) { say("Add a name to save this person.", true); $("name").focus(); return; }
+  const old = people.findIndex(p => p.name.toLowerCase() === name.toLowerCase());
+  if (old >= 0 && people[old].birth !== birth && !confirmed($("save"), "Replace birthday", name + birth)) {
+    say(`${name} is already saved with a different birthday. Press “Replace birthday” to change it.`, true); return;
+  }
+  if (old < 0 && people.length >= 50) { say("You can save up to 50 people. Delete someone first.", true); return; }
+  const before = people.slice();
+  if (old >= 0) people[old] = { name, birth }; else people.push({ name, birth });
+  const ok = store(); if (!ok) people = before;
+  show(); say(ok ? `${name} saved on this device.` : "This browser is blocking storage, so nothing was saved. Private mode can cause this.", !ok);
+};
+$("wipe").onclick = () => {
+  if (!confirmed($("wipe"), "Yes, delete everyone", "all")) return;
+  people = []; const ok = store(); draw(); say(ok ? "Everyone deleted." : "This browser blocked the change. Clear this page's site data in browser settings.", !ok);
+};
+$("vYear").onclick = () => { view = "year"; draw(); };
+$("vMonth").onclick = () => { view = "month"; draw(); };
+$("today").onclick = () => { ky = TODAY.ky; mi = TODAY.i; draw(); };
+function step(d) {
+  if (view === "year") ky += d;
+  else { mi += d; if (mi < 0) { mi = 11; ky--; } if (mi > 11) { mi = 0; ky++; } }
+  draw();
+}
+$("prev").onclick = () => step(-1);
+$("next").onclick = () => step(1);
+
+// When hosted, keep what was typed if a new version reloads the page
+function start(d) {
+  if (d && typeof d.birth === "string") {
+    $("name").value = d.name || ""; $("birth").value = d.birth;
+    if (d.shown && parseBirth(d.birth)) show();
+    if (Number.isInteger(d.ky) && d.ky >= MINY && d.ky <= MAXY && d.mi >= 0 && d.mi <= 11) { ky = d.ky; mi = d.mi; view = d.view === "month" ? "month" : "year"; }
+  }
+  draw();
+}
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => ({ name: $("name").value, birth: $("birth").value, shown: !!me, ky, mi, view }));
+start();
+if (hot && hot.ready) hot.ready(start);
+</script>
+</body>
+</html>
