@@ -6,8 +6,8 @@
 <!-- Security: this page may not contact any server. No network, no outside scripts, no form posting. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>Nine-Year Cycle v1.0.2</title>
-<meta name="claude:search" content="A Nine Star Ki calculator. Enter a birthday to get a number from 1 to 9 with its traits, then step through years and months on a colorful nine-square chart that doubles as a compass. Shows caution directions, a nine-year overview, and people saved in the browser.">
+<title>Nine-Year Cycle v1.1.0</title>
+<meta name="claude:search" content="A Nine Star Ki calculator. Enter a birthday to get a number from 1 to 9 with its traits, then step through years, months, and days on a colorful nine-square chart that doubles as a compass. Shows caution directions, a nine-year overview, and people saved in the browser.">
 <style>
 :root{
   color-scheme:light dark;
@@ -54,7 +54,8 @@ input{width:12rem;max-width:100%}
   form{display:grid;grid-template-columns:1fr 1fr}
   input{width:100%;min-width:0;padding-inline:.5rem}
   form button{padding-inline:.3rem}
-  .controls{gap:.35rem}
+  .controls.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:.35rem}
+  .controls .grow{display:none}
   .controls button{padding-inline:.6rem}
 }
 
@@ -96,7 +97,7 @@ summary{cursor:pointer;padding:.5rem 0;font-weight:600}
 </head>
 <body>
 <div class="wrap">
-<header><h1>Nine-Year Cycle</h1><span class="soft">v1.0.2</span></header>
+<header><h1>Nine-Year Cycle</h1><span class="soft">v1.1.0</span></header>
 <p class="soft">Find your number and see where it sits this year. A traditional belief system, for reflection and fun.</p>
 
 <form id="form" autocomplete="off" novalidate>
@@ -113,6 +114,7 @@ summary{cursor:pointer;padding:.5rem 0;font-weight:600}
     <div class="controls">
       <button id="vYear" aria-pressed="true">Year</button>
       <button id="vMonth" aria-pressed="false">Month</button>
+      <button id="vDay" aria-pressed="false">Day</button>
       <span class="grow"></span>
       <button id="prev" aria-label="Previous">Back</button>
       <button id="today">Today</button>
@@ -144,12 +146,33 @@ summary{cursor:pointer;padding:.5rem 0;font-weight:600}
   <p class="note">Nine Star Ki is a tradition, not proven science. Don't base a move, medical, or money decision on it.</p>
   <details><summary>Where this comes from</summary>
     <p>It follows Michio Kushi's 1985 lecture, <a href="https://www.youtube.com/watch?v=IsQVRPmZCaM" target="_blank" rel="noopener">The Nine Year Atmospheric Cycle</a>. The summaries are paraphrased from an auto-generated transcript, so small details may differ from what was said.</p>
-    <p>The lecture's rule is that your number takes on the character of the square it lands in. It works through only a few squares, so most of the year and month readings here apply that rule to the other squares.</p>
-    <p>Left out on purpose: its predictions about illness, death, and suicide, and its daily charts.</p>
+    <p>The lecture's rule is that your number takes on the character of the square it lands in. It works through only a few squares, so most of the year, month, and day readings here apply that rule to the other squares.</p>
+    <p>Left out on purpose: the details of its claims about suicide. Its claims about illness and death are listed separately below, and are never used in anyone's reading.</p>
+  </details>
+  <details id="health"><summary>What the lecture claimed about health</summary>
+    <p class="note">These are Kushi's claims from 1985, kept here as a record. A birth date doesn't predict illness or death, and no number makes you safe or at risk. If you have a symptom or a worry, see a doctor.</p>
+    <h3>Illness</h3>
+    <p>He linked each number to certain weak points:</p>
+    <ul>
+      <li>Number 1: diabetes, cancer, anemia, brain disease, and problems of the reproductive organs and prostate</li>
+      <li>Number 2: muscles, stomach and bowels, appendix, bleeding, and low vitality</li>
+      <li>Number 3: rheumatism, stomach and bowels, liver, heart, voice, and the senses</li>
+      <li>Number 4: colds, breathing problems, stroke, and rectal problems</li>
+      <li>Number 5: infections such as typhoid, malaria, and measles, and eye infections</li>
+      <li>Number 6: broken bones, pneumonia, tuberculosis, heart disease, high blood pressure, and cholesterol</li>
+      <li>Number 7: lungs and kidneys</li>
+      <li>Number 8: bones, spine, joints, sinuses, and esophagus</li>
+      <li>Number 9: teeth, throat, eyes, headaches, stroke, burns, and mental illness</li>
+    </ul>
+    <h3>Death</h3>
+    <p>He said a long trip or a move toward a caution direction could bring on these illnesses, and for some numbers death. He also said that building a house or changing a roof at certain ages, nine years apart, could be followed by a fatal accident or illness. There is no evidence for either claim.</p>
+    <h3>Suicide</h3>
+    <p>The lecture also made claims about suicide. They have no basis, and this tool leaves out the details. If you're thinking about suicide or are worried about someone, call or text <a href="tel:988">988</a> in the US or Canada, or contact your local emergency services elsewhere.</p>
   </details>
   <details><summary>How dates are worked out</summary>
     <p>The year starts February 4, so January 1 to February 3 birthdays count as the previous year. The real changeover can shift by a day, so check carefully if you were born February 3 to 5.</p>
     <p>Month start dates are approximate and can be off by a day or so. The lecture doesn't give them; they follow the usual solar calendar.</p>
+    <p>Day charts count down one number a day from the lecture's own example: June 8, 1985 has 4 in the center and June 9 has 3. Kushi called daily changes “a little too minute” and said you can ignore them. Some other schools count days differently, for example by counting up for half the year, so their day charts may not match.</p>
   </details>
   <details><summary>Your privacy</summary>
     <p>This page has no tracking and sends the birthdays you enter nowhere. A birthday is kept only if you press “Save on this device”, and it stays in this browser until you delete it or the browser clears its data. Anyone who uses this browser can see saved people. Sharing this page does not share them.</p>
@@ -167,6 +190,8 @@ const nineCenter = y => wrap9(9 - Math.floor((y - 1955) / 9));   // 1982-1990 = 
 const eraCenter  = y => wrap9(9 - Math.floor((y - 1955) / 81));  // 1955-2035 = 9
 const FEB = [5, 8, 2];                              // February center, by year center % 3
 const monthCenter = (ky, i) => wrap9(FEB[yearCenter(ky) % 3] - i);  // i: 0 = Feb ... 11 = Jan
+const dayNo = (y, m, d) => Math.round(Date.UTC(y, m - 1, d) / 864e5);  // whole days, no time zones
+const dayCenter = n => wrap9(4 - (n - dayNo(1985, 6, 8)));   // June 8, 1985 = 4, June 9 = 3
 const START = [0, 5, 4, 6, 5, 6, 6, 7, 8, 8, 8, 7, 7];   // approx. first day, by calendar month
 const squareOf = (n, center) => wrap9(5 + n - center);   // which square number n sits in
 const opposite = sq => 10 - sq;
@@ -209,14 +234,16 @@ const SQUARE = {   // direction and what the square suggests for a number passin
  9:{dir:"South",col:1,row:2,title:"Bright and visible",text:"You stand out, and success and cheer come more easily. It can also feel a little unsettled."}
 };
 const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const WEEK = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 
 /* ---------- Page ---------- */
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const KEY = "nineYearCycle.people.v1", MINY = 1900, MAXY = 2100;
-const now = new Date();
-const TODAY = cyclePos(now.getFullYear(), now.getMonth() + 1, now.getDate());
-let view = "year", ky = TODAY.ky, mi = TODAY.i, me = null, people = load();
+const readToday = () => { const t = new Date(), y = t.getFullYear(), m = t.getMonth() + 1, d = t.getDate(); return { ...cyclePos(y, m, d), day: dayNo(y, m, d) }; };
+const MIND = dayNo(MINY, 2, 4), MAXD = dayNo(MAXY + 1, 2, 3);
+let TODAY = readToday();
+let view = "year", ky = TODAY.ky, mi = TODAY.i, day = TODAY.day, me = null, people = load();
 
 function parseBirth(s) {
   const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s || ""); if (!m) return null;
@@ -244,7 +271,20 @@ function confirmed(btn, question, key) {
   btn.armed = { key, label, at: Date.now(), timer: setTimeout(() => { btn.textContent = label; btn.armed = null; }, 6000) };
   btn.textContent = question; return false;
 }
-const center = () => view === "year" ? yearCenter(ky) : monthCenter(ky, mi);
+const center = () => view === "year" ? yearCenter(ky) : view === "month" ? monthCenter(ky, mi) : dayCenter(day);
+const dayParts = n => { const t = new Date(n * 864e5); return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate(), w: WEEK[t.getUTCDay()] }; };
+const dayName = n => { const p = dayParts(n); return `${MONTHS[p.m - 1]} ${p.d}, ${p.y}`; };
+function setDay(n) {                                // the year and month follow the day
+  day = Math.min(MAXD, Math.max(MIND, n)); const p = dayParts(day), c = cyclePos(p.y, p.m, p.d); ky = c.ky; mi = c.i;
+}
+function openDay() {                                // keep the year or month being viewed
+  const p = dayParts(day), c = cyclePos(p.y, p.m, p.d), fits = q => q.ky === ky && (view === "year" || q.i === mi);
+  if (view === "day") return;
+  if (fits(TODAY)) setDay(TODAY.day);
+  else if (!fits(c)) { const a = view === "year" ? { y: ky, m: 2 } : monthName(ky, mi); setDay(dayNo(a.y, a.m, START[a.m])); }
+  else setDay(day);
+  view = "day";
+}
 const monthName = (y, i) => { const m = (i + 1) % 12; return { m: m + 1, y: m === 0 ? y + 1 : y, text: MONTHS[m] + " " + (m === 0 ? y + 1 : y) }; };
 
 // Build the board once; tiles then glide between squares
@@ -278,15 +318,19 @@ function drawBoard() {
     $("period").textContent = ky + (ky === TODAY.ky ? ", this year" : "");
     $("range").textContent = `February 4, ${ky} to February 3, ${ky + 1}. Number ${c} is in the center.`;
     $("boardNote").textContent = "North is at the top, like a map. Striped squares are this year's caution directions" + (me ? "." : ". Add a birthday to include your own.");
+  } else if (view === "day") {
+    $("period").textContent = dayName(day) + (day === TODAY.day ? ", today" : "");
+    $("range").textContent = `${dayParts(day).w}. Number ${c} is in the center.`;
+    $("boardNote").textContent = "North is at the top, like a map. Kushi said daily changes are small enough to ignore. Caution directions are shown on the year chart.";
   } else {
     const a = monthName(ky, mi), b = mi === 11 ? { m: 2, y: ky + 1 } : monthName(ky, mi + 1);
     $("period").textContent = a.text + (ky === TODAY.ky && mi === TODAY.i ? ", this month" : "");
     $("range").textContent = `Starts about ${MONTHS[a.m - 1]} ${START[a.m]}, ends about ${MONTHS[b.m - 1]} ${START[b.m] - 1}. Number ${c} is in the center.`;
     $("boardNote").textContent = "North is at the top, like a map. Caution directions are shown on the year chart.";
   }
-  $("prev").disabled = ky <= MINY && (view === "year" || mi === 0);
-  $("next").disabled = ky >= MAXY && (view === "year" || mi === 11);
-  $("vYear").setAttribute("aria-pressed", view === "year"); $("vMonth").setAttribute("aria-pressed", view === "month");
+  $("prev").disabled = view === "day" ? day <= MIND : ky <= MINY && (view === "year" || mi === 0);
+  $("next").disabled = view === "day" ? day >= MAXD : ky >= MAXY && (view === "year" || mi === 11);
+  $("vYear").setAttribute("aria-pressed", view === "year"); $("vMonth").setAttribute("aria-pressed", view === "month"); $("vDay").setAttribute("aria-pressed", view === "day");
 }
 
 function list(items) { const u = el("ul"); items.forEach(i => u.append(el("li", "", i))); return u; }
@@ -310,7 +354,7 @@ function drawReading() {
   r.append(el("h3", "", "Strengths"), list(s.good), el("h3", "", "Watch for"), list(s.watch), link);
 
   const box = el("div", "now");
-  box.append(el("h2", "", `${view === "year" ? ky : monthName(ky, mi).text}: ${q.title.toLowerCase()}`),
+  box.append(el("h2", "", `${view === "year" ? ky : view === "month" ? monthName(ky, mi).text : dayName(day)}: ${q.title.toLowerCase()}`),
     el("p", "", (sq === 5 ? `${who === "You" ? "Your number" : who + "'s number"} is in the center. ` : `${who === "You" ? "Your number" : who + "'s number"} is in the ${q.dir.toLowerCase()} square. `) + q.text));
   if (view === "year") {
     const dirs = [...cautions(me.n, center())].map(x => SQUARE[x].dir.toLowerCase());
@@ -373,26 +417,30 @@ $("wipe").onclick = () => {
 };
 $("vYear").onclick = () => { view = "year"; draw(); };
 $("vMonth").onclick = () => { view = "month"; draw(); };
-$("today").onclick = () => { ky = TODAY.ky; mi = TODAY.i; draw(); };
+$("vDay").onclick = () => { openDay(); draw(); };
+$("today").onclick = () => { TODAY = readToday(); day = TODAY.day; ky = TODAY.ky; mi = TODAY.i; draw(); };
 function step(d) {
   if (view === "year") ky += d;
+  else if (view === "day") setDay(day + d);
   else { mi += d; if (mi < 0) { mi = 11; ky--; } if (mi > 11) { mi = 0; ky++; } }
   draw();
 }
 $("prev").onclick = () => step(-1);
 $("next").onclick = () => step(1);
+// A page left open overnight picks up the new date when you come back to it
+document.addEventListener("visibilitychange", () => { if (!document.hidden && readToday().day !== TODAY.day) { TODAY = readToday(); draw(); } });
 
 // When hosted, keep what was typed if a new version reloads the page
 function start(d) {
   if (d && typeof d.birth === "string") {
     $("name").value = d.name || ""; $("birth").value = d.birth;
     if (d.shown && parseBirth(d.birth)) show();
-    if (Number.isInteger(d.ky) && d.ky >= MINY && d.ky <= MAXY && d.mi >= 0 && d.mi <= 11) { ky = d.ky; mi = d.mi; view = d.view === "month" ? "month" : "year"; }
+    if (Number.isInteger(d.ky) && d.ky >= MINY && d.ky <= MAXY && d.mi >= 0 && d.mi <= 11) { ky = d.ky; mi = d.mi; view = d.view === "month" ? "month" : "year"; if (d.view === "day" && Number.isInteger(d.day)) { setDay(d.day); view = "day"; } }
   }
   draw();
 }
 const hot = window.claude && window.claude.hot;
-if (hot && hot.snapshot) hot.snapshot(() => ({ name: $("name").value, birth: $("birth").value, shown: !!me, ky, mi, view }));
+if (hot && hot.snapshot) hot.snapshot(() => ({ name: $("name").value, birth: $("birth").value, shown: !!me, ky, mi, day, view }));
 start();
 if (hot && hot.ready) hot.ready(start);
 </script>
